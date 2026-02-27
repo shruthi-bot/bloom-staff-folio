@@ -1,4 +1,17 @@
-import { useState, useEffect } from "react"
+/**
+ * TeamMovement.tsx
+ * 
+ * Team movement page - transfer employees between service lines.
+ * Uses global LookupProvider for dropdown data.
+ * 
+ * Backend endpoints:
+ *   GET  /employee-verify/:id
+ *   GET  /TeamMovement/:id
+ *   GET  /TeamMovementHistory/:id
+ *   POST /insert_team_movement
+ */
+
+import { useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -11,22 +24,7 @@ import { CalendarIcon, Search, Users } from "lucide-react"
 import { format } from "date-fns"
 import { cn } from "@/lib/utils"
 import { useToast } from "@/hooks/use-toast"
-
-// Constants for lookup IDs
-const LOOKUP_IDS = {
-  SERVICE_LINE: 7,
-  BASE_LOCATION: 8,
-  ORGANIZATION: 17,
-}
-
-const STATUS_ACTIVE = 72
-
-type LookupData = {
-  [key: number]: Array<{
-    LookUpValueID: number
-    LookUpValueName: string
-  }>
-}
+import { useLookup, LOOKUP_IDS, EMPLOYEE_STATUS } from "@/contexts/LookupContext"
 
 type EmployeeData = {
   EMPLOYEENO?: string
@@ -61,8 +59,9 @@ type EditData = {
 
 const TeamMovement = () => {
   const { toast } = useToast()
+  // Use global lookup data from LookupProvider
+  const { getLookUpName, getLookupItems } = useLookup()
   
-  const [lookupData, setLookupData] = useState<LookupData>({})
   const [employeeNoQuery, setEmployeeNoQuery] = useState("")
   const [cuserIdQuery, setCuserIdQuery] = useState("")
   const [employeeData, setEmployeeData] = useState<EmployeeData | null>(null)
@@ -71,39 +70,19 @@ const TeamMovement = () => {
   const [movementHistory, setMovementHistory] = useState<TeamMovementHistory[]>([])
   const [isLoading, setIsLoading] = useState(false)
 
-  // Fetch lookup data on component mount
-  useEffect(() => {
-    fetchLookupData()
-  }, [])
-
-  const fetchLookupData = async () => {
-    if (Object.keys(lookupData).length === 0) {
-      try {
-        const response = await fetch('http://127.0.0.1:8000/fetch-lookup-values-no-input')
-        if (!response.ok) {
-          throw new Error(`HTTP error! Status: ${response.status}`)
-        }
-        const data = await response.json()
-        setLookupData(data)
-        console.log('Fetched lookupData:', data)
-      } catch (error) {
-        console.error('Failed to fetch lookup data:', error)
-        toast({
-          title: "Error",
-          description: "Failed to fetch lookup data from backend.",
-          variant: "destructive"
-        })
-      }
-    }
-  }
-
+  /**
+   * Searches for employee by Employee No or CUser ID.
+   * First verifies employee status, then fetches movement data and history.
+   * DEBUG: Logs each step for troubleshooting.
+   */
   const handleSearch = async () => {
     const searchQuery = employeeNoQuery.trim() || cuserIdQuery.trim()
     
+    // Validation: ensure at least one search field is filled
     if (!searchQuery) {
       toast({
-        title: "Error",
-        description: "Please enter Employee No or CUser ID.",
+        title: "Search Required",
+        description: "Please enter Employee No or CUser ID to search.",
         variant: "destructive"
       })
       return
@@ -168,6 +147,7 @@ const TeamMovement = () => {
     }
   }
 
+  /** Capitalizes object keys for consistent casing from backend response */
   const capitalizeKeys = (obj: any) => {
     return Object.keys(obj).reduce((acc: any, key) => {
       const capitalizedKey = key.replace(/Id$/, 'ID').toUpperCase()
@@ -176,13 +156,7 @@ const TeamMovement = () => {
     }, {})
   }
 
-  const getLookUpName = (lookupId: number, itemId: number | undefined) => {
-    if (!itemId) return 'TBD'
-    const parsedItemId = Number.isInteger(itemId) ? itemId : parseInt(String(itemId), 10)
-    const value = lookupData[lookupId]?.find((item) => item.LookUpValueID === parsedItemId)?.LookUpValueName || 'TBD'
-    return value
-  }
-
+  /** Handles dropdown value changes, parsing IDs as integers */
   const handleEditChange = (name: string, value: string | number) => {
     const newValue = name.endsWith('ID') ? parseInt(String(value), 10) : String(value)
     setEditData({ ...editData, [name]: newValue })
@@ -388,7 +362,7 @@ const TeamMovement = () => {
                     <SelectValue placeholder="Select an Option" />
                   </SelectTrigger>
                   <SelectContent>
-                    {lookupData[LOOKUP_IDS.SERVICE_LINE]?.map(({ LookUpValueID, LookUpValueName }) => (
+                    {getLookupItems(LOOKUP_IDS.SERVICE_LINE).map(({ LookUpValueID, LookUpValueName }) => (
                       <SelectItem key={LookUpValueID} value={String(LookUpValueID)}>
                         {LookUpValueName}
                       </SelectItem>
@@ -407,7 +381,7 @@ const TeamMovement = () => {
                     <SelectValue placeholder="Select an Option" />
                   </SelectTrigger>
                   <SelectContent>
-                    {lookupData[LOOKUP_IDS.BASE_LOCATION]?.map(({ LookUpValueID, LookUpValueName }) => (
+                    {getLookupItems(LOOKUP_IDS.BASE_LOCATION).map(({ LookUpValueID, LookUpValueName }) => (
                       <SelectItem key={LookUpValueID} value={String(LookUpValueID)}>
                         {LookUpValueName}
                       </SelectItem>
@@ -426,7 +400,7 @@ const TeamMovement = () => {
                     <SelectValue placeholder="Select an Option" />
                   </SelectTrigger>
                   <SelectContent>
-                    {lookupData[LOOKUP_IDS.ORGANIZATION]?.map(({ LookUpValueID, LookUpValueName }) => (
+                    {getLookupItems(LOOKUP_IDS.ORGANIZATION).map(({ LookUpValueID, LookUpValueName }) => (
                       <SelectItem key={LookUpValueID} value={String(LookUpValueID)}>
                         {LookUpValueName}
                       </SelectItem>
@@ -470,7 +444,7 @@ const TeamMovement = () => {
         <div className="flex gap-2">
           <Button 
             onClick={handleSubmit}
-            disabled={employeeStatus !== STATUS_ACTIVE}
+            disabled={employeeStatus !== EMPLOYEE_STATUS.ACTIVE}
             className="bg-gradient-primary hover:shadow-hover"
           >
             Save
