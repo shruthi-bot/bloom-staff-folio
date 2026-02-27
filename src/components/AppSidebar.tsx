@@ -1,43 +1,31 @@
+/**
+ * AppSidebar.tsx
+ * 
+ * Main navigation sidebar with all application routes.
+ * Organized into logical groups: Home, Employee, Project Management, Reports, Admin.
+ */
+
 import { useState } from "react"
 import { NavLink, useLocation } from "react-router-dom"
 import {
-  Home,
-  User,
-  Award,
-  GraduationCap,
-  FolderKanban,
-  Settings,
-  ChevronDown,
-  ChevronRight,
-  UserCheck,
-  UserX,
-  Users,
-  UserCog,
-  Database,
+  Home, User, Award, GraduationCap, FolderKanban, Settings,
+  ChevronDown, ChevronRight, UserCheck, UserX, Users, Database,
+  Search, FileText, ArrowLeftRight, BarChart3,
 } from "lucide-react"
 
 import {
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
-  useSidebar,
+  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent,
+  SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
+  SidebarMenuSub, SidebarMenuSubButton, SidebarMenuSubItem, useSidebar,
 } from "@/components/ui/sidebar"
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
+  Collapsible, CollapsibleContent, CollapsibleTrigger,
 } from "@/components/ui/collapsible"
 
+// ─── Menu Structure ──────────────────────────────────────────────────
 const menuItems = [
   { title: "Home", url: "/", icon: Home },
+  { title: "Employee Search", url: "/employee-search", icon: Search },
   { title: "Profile", url: "/profile", icon: User },
   { title: "Certification", url: "/certification", icon: Award },
   {
@@ -54,16 +42,26 @@ const menuItems = [
     subItems: [
       { title: "Roll On", url: "/project/roll-on" },
       { title: "Roll Off", url: "/project/roll-off" },
-      { title: "Team Movement", url: "/project/team-movement" },
+      { title: "Team Movement", url: "/team-movement" },
+    ],
+  },
+  {
+    title: "Reports",
+    icon: BarChart3,
+    subItems: [
+      { title: "Employee Report", url: "/reports/employee" },
+      { title: "Roll On/Off Report", url: "/reports/rollon-rolloff" },
+      { title: "Certification Report", url: "/reports/certification" },
+      { title: "Training Report", url: "/reports/training" },
+      { title: "Team Experience", url: "/reports/team-experience" },
     ],
   },
   {
     title: "Admin",
     icon: Settings,
     subItems: [
-      { title: "Update Employee Data", url: "/admin/employee-data" },
-      { title: "Update Roll On", url: "/admin/roll-on" },
-      { title: "Update Roll Off", url: "/admin/roll-off" },
+      { title: "Employee Data", url: "/admin/employee-data" },
+      { title: "Lookup Manager", url: "/admin/lookup-manager" },
       { title: "System Settings", url: "/admin/settings" },
     ],
   },
@@ -88,8 +86,8 @@ export function AppSidebar() {
     )
   }
 
-  const getNavClass = (isActive: boolean) =>
-    isActive
+  const getNavClass = (active: boolean) =>
+    active
       ? "bg-gradient-primary text-primary-foreground font-medium shadow-soft"
       : "hover:bg-pastel-lavender/50 hover:shadow-soft transition-all duration-200"
 
@@ -106,20 +104,18 @@ export function AppSidebar() {
                 <SidebarMenuItem key={item.title}>
                   {item.subItems ? (
                     <Collapsible
-                      open={openGroups.includes(item.title)}
+                      open={openGroups.includes(item.title) || isGroupActive(item.subItems)}
                       onOpenChange={() => toggleGroup(item.title)}
                     >
                       <CollapsibleTrigger asChild>
                         <SidebarMenuButton
-                          className={`${getNavClass(
-                            isGroupActive(item.subItems)
-                          )} text-primary-foreground`}
+                          className={`${getNavClass(isGroupActive(item.subItems))} text-primary-foreground`}
                         >
                           <item.icon className="h-4 w-4" />
                           {!collapsed && (
                             <>
                               <span>{item.title}</span>
-                              {openGroups.includes(item.title) ? (
+                              {openGroups.includes(item.title) || isGroupActive(item.subItems) ? (
                                 <ChevronDown className="ml-auto h-4 w-4" />
                               ) : (
                                 <ChevronRight className="ml-auto h-4 w-4" />
